@@ -345,10 +345,8 @@ export const PlaygroundEditor = ({
     })
 
     // CRITICAL: Override Tab key with high priority and prevent default Monaco behavior
-    if (tabCommandRef.current) {
-      tabCommandRef.current.dispose()
-    }
-
+    // Note: addCommand returns a command id string, not a disposable; Monaco tears
+    // commands down automatically when the editor itself is disposed.
     tabCommandRef.current = editor.addCommand(
       monaco.KeyCode.Tab,
       () => {
@@ -512,10 +510,7 @@ export const PlaygroundEditor = ({
         inlineCompletionProviderRef.current.dispose()
         inlineCompletionProviderRef.current = null
       }
-      if (tabCommandRef.current) {
-        tabCommandRef.current.dispose()
-        tabCommandRef.current = null
-      }
+      tabCommandRef.current = null
     }
   }, [])
 
@@ -523,15 +518,15 @@ export const PlaygroundEditor = ({
     <div className="h-full relative">
       {/* Loading indicator */}
       {suggestionLoading && (
-        <div className="absolute top-2 right-2 z-10 bg-red-100 dark:bg-red-900 px-2 py-1 rounded text-xs text-red-700 dark:text-red-300 flex items-center gap-1">
-          <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+        <div className="absolute top-2 right-2 z-10 bg-brand-secondary/10 px-2 py-1 rounded text-xs text-brand-secondary flex items-center gap-1">
+          <div className="w-2 h-2 bg-brand-secondary rounded-full animate-pulse"></div>
           AI thinking...
         </div>
       )}
 
       {/* Active suggestion indicator */}
       {currentSuggestionRef.current && !suggestionLoading && (
-        <div className="absolute top-2 right-2 z-10 bg-green-100 dark:bg-green-900 px-2 py-1 rounded text-xs text-green-700 dark:text-green-300 flex items-center gap-1">
+        <div className="absolute top-2 right-2 z-10 bg-green-100 px-2 py-1 rounded text-xs text-green-700 flex items-center gap-1">
           <div className="w-2 h-2 bg-green-500 rounded-full"></div>
           Press Tab to accept
         </div>

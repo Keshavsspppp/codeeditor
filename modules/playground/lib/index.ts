@@ -33,15 +33,12 @@ export function findFilePath(
  * @returns A unique file identifier including full path
  */
 export const generateFileId = (file: TemplateFile, rootFolder: TemplateFolder): string => {
-  // Find the file's path in the folder structure
-  const path = findFilePath(file, rootFolder)?.replace(/^\/+/, '') || '';
-  
-  // Handle empty/undefined file extension
+  // findFilePath already returns the full path including the filename (e.g. "src/App.tsx")
+  const path = findFilePath(file, rootFolder);
+  if (path) return path;
+
+  // Fallback for a file not yet present in the tree (e.g. mid-rename)
   const extension = file.fileExtension?.trim();
   const extensionSuffix = extension ? `.${extension}` : '';
-
-  // Combine path and filename
-  return path
-    ? `${path}/${file.filename}${extensionSuffix}`
-    : `${file.filename}${extensionSuffix}`;
+  return `${file.filename}${extensionSuffix}`;
 }

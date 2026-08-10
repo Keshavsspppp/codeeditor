@@ -120,10 +120,6 @@ export default function ProjectTable({
     }
   };
 
-  const handleMarkasFavorite = async (project: Project) => {
-    //    Write your logic here
-  };
-
   const handleDeleteProject = async () => {
     if (!selectedProject || !onDeleteProject) return;
 
@@ -186,7 +182,7 @@ export default function ProjectTable({
                     >
                       <span className="font-semibold">{project.title}</span>
                     </Link>
-                    <span className="text-sm text-gray-500 line-clamp-1">
+                    <span className="text-sm text-muted-foreground line-clamp-1">
                       {project.description}
                     </span>
                   </div>
@@ -194,13 +190,13 @@ export default function ProjectTable({
                 <TableCell>
                   <Badge
                     variant="outline"
-                    className="bg-[#E93F3F15] text-[#E93F3F] border-[#E93F3F]"
+                    className="bg-brand/10 text-brand border-brand"
                   >
                     {project.template}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-muted-foreground">
                     {format(new Date(project.createdAt), "MMM dd, yyyy")}
                   </span>
                 </TableCell>

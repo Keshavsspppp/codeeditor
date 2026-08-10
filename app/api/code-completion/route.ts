@@ -29,8 +29,8 @@ export async function POST(request: NextRequest) {
     const { fileContent, cursorLine, cursorColumn, suggestionType, fileName } =
       body;
 
-    // Validate input
-    if (!fileContent || cursorLine < 0 || cursorColumn < 0 || !suggestionType) {
+    // Validate input (fileContent may legitimately be an empty string, e.g. a new file)
+    if (typeof fileContent !== "string" || cursorLine < 0 || cursorColumn < 0 || !suggestionType) {
       return NextResponse.json(
         { error: "Invalid input parameters" },
         { status: 400 }
@@ -142,17 +142,23 @@ Generate suggestion:`;
 
 async function generateSuggestion(prompt: string): Promise<string> {
   try {
-    const response = await fetch("http://localhost:11434/api/generate", {
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) {
+      throw new Error("GROQ_API_KEY is not configured");
+    }
+
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
       body: JSON.stringify({
-        model: "codellama:latest",
-        prompt,
-        stream: false,
-        option: {
-          temperature: 0.7,
-          max_tokens: 300,
-        },
+        // Inline completions are latency-sensitive, so default to Groq's fastest model
+        model: process.env.GROQ_MODEL || "llama-3.1-8b-instant",
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.3,
+        max_tokens: 300,
       }),
     });
 
@@ -161,7 +167,7 @@ async function generateSuggestion(prompt: string): Promise<string> {
     }
 
       const data = await response.json()
-    let suggestion = data.response
+    let suggestion = data.choices?.[0]?.message?.content ?? ""
 
      // Clean up the suggestion
     if (suggestion.includes("```")) {

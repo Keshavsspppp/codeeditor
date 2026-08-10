@@ -58,8 +58,8 @@ const ToggleAI: React.FC<ToggleAIProps> = ({
             variant={isEnabled ? "default" : "outline"}
             className={cn(
               "relative gap-2 h-8 px-3 text-sm font-medium transition-all duration-200",
-              isEnabled 
-                ? "bg-zinc-900 hover:bg-zinc-800 text-zinc-50 border-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 dark:text-zinc-900 dark:border-zinc-200" 
+              isEnabled
+                ? "bg-brand-secondary hover:bg-brand-secondary/90 text-brand-secondary-foreground border-brand-secondary"
                 : "bg-background hover:bg-accent text-foreground border-border",
               suggestionLoading && "opacity-75"
             )}
@@ -88,8 +88,8 @@ const ToggleAI: React.FC<ToggleAIProps> = ({
               variant="outline" 
               className={cn(
                 "text-xs",
-                isEnabled 
-                  ? "bg-zinc-900 text-zinc-50 border-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:border-zinc-200" 
+                isEnabled
+                  ? "bg-brand-secondary text-brand-secondary-foreground border-brand-secondary"
                   : "bg-muted text-muted-foreground"
               )}
             >
@@ -136,8 +136,8 @@ const ToggleAI: React.FC<ToggleAIProps> = ({
               </div>
               <div className={cn(
                 "w-8 h-4 rounded-full border transition-all duration-200 relative",
-                isEnabled 
-                  ? "bg-zinc-900 border-zinc-900 dark:bg-zinc-50 dark:border-zinc-50" 
+                isEnabled
+                  ? "bg-brand-secondary border-brand-secondary"
                   : "bg-muted border-border"
               )}>
                 <div className={cn(

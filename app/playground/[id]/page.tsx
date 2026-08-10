@@ -296,7 +296,7 @@ const MainPlaygroundPage = () => {
         <h2 className="text-xl font-semibold text-red-600 mb-2">
           Something went wrong
         </h2>
-        <p className="text-gray-600 mb-4">{error}</p>
+        <p className="text-muted-foreground mb-4">{error}</p>
         <Button onClick={() => window.location.reload()} variant="destructive">
           Try Again
         </Button>
@@ -362,7 +362,7 @@ const MainPlaygroundPage = () => {
 
               <div className="flex items-center gap-1">
                 <Tooltip>
-                  <TooltipTrigger>
+                  <TooltipTrigger asChild>
                     <Button
                       size="sm"
                       variant="outline"
@@ -439,7 +439,7 @@ const MainPlaygroundPage = () => {
                                 {file.filename}.{file.fileExtension}
                               </span>
                               {file.hasUnsavedChanges && (
-                                <span className="h-2 w-2 rounded-full bg-orange-500" />
+                                <span className="h-2 w-2 rounded-full bg-brand" />
                               )}
                               <span
                                 className="ml-2 h-4 w-4 hover:bg-destructive hover:text-destructive-foreground rounded-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
@@ -515,10 +515,10 @@ const MainPlaygroundPage = () => {
               </div>
             ) : (
               <div className="flex flex-col h-full items-center justify-center text-muted-foreground gap-4">
-                <FileText className="h-16 w-16 text-gray-300" />
+                <FileText className="h-16 w-16 text-muted-foreground" />
                 <div className="text-center">
                   <p className="text-lg font-medium">No files open</p>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-muted-foreground">
                     Select a file from the sidebar to start editing
                   </p>
                 </div>

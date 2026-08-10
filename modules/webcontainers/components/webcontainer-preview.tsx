@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState, useRef } from "react";
+import dynamic from "next/dynamic";
 
 import { transformToWebContainerFormat } from "../hooks/transformer";
 import { CheckCircle, Loader2, XCircle } from "lucide-react";
@@ -7,7 +8,9 @@ import { Progress } from "@/components/ui/progress";
 
 import { WebContainer } from "@webcontainer/api";
 import { TemplateFolder } from "@/modules/playground/lib/path-to-json";
-import TerminalComponent from "./terminal";
+
+// xterm touches browser globals at module load time, so it must never run during SSR
+const TerminalComponent = dynamic(() => import("./terminal"), { ssr: false });
 
 interface WebContainerPreviewProps {
   templateData: TemplateFolder;
@@ -248,10 +251,10 @@ const WebContainerPreview = ({
   if (isLoading) {
     return (
       <div className="h-full flex items-center justify-center">
-        <div className="text-center space-y-4 max-w-md p-6 rounded-lg bg-gray-50 dark:bg-gray-900">
+        <div className="text-center space-y-4 max-w-md p-6 rounded-lg bg-muted">
           <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
           <h3 className="text-lg font-medium">Initializing WebContainer</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-muted-foreground">
             Setting up the environment for your project...
           </p>
         </div>
@@ -262,7 +265,7 @@ const WebContainerPreview = ({
   if (error || setupError) {
     return (
       <div className="h-full flex items-center justify-center">
-        <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-6 rounded-lg max-w-md">
+        <div className="bg-destructive/10 text-destructive p-6 rounded-lg max-w-md">
           <div className="flex items-center gap-2 mb-3">
             <XCircle className="h-5 w-5" />
             <h3 className="font-semibold">Error</h3>
@@ -276,9 +279,9 @@ const WebContainerPreview = ({
     if (stepIndex < currentStep) {
       return <CheckCircle className="h-5 w-5 text-green-500" />;
     } else if (stepIndex === currentStep) {
-      return <Loader2 className="h-5 w-5 animate-spin text-blue-500" />;
+      return <Loader2 className="h-5 w-5 animate-spin text-brand" />;
     } else {
-      return <div className="h-5 w-5 rounded-full border-2 border-gray-300" />;
+      return <div className="h-5 w-5 rounded-full border-2 border-border" />;
     }
   };
 
@@ -292,8 +295,8 @@ const WebContainerPreview = ({
           isComplete
             ? "text-green-600"
             : isActive
-            ? "text-blue-600"
-            : "text-gray-500"
+            ? "text-brand"
+            : "text-muted-foreground"
         }`}
       >
         {label}
@@ -305,7 +308,7 @@ const WebContainerPreview = ({
     <div className="h-full w-full flex flex-col">
       {!previewUrl ? (
         <div className="h-full flex flex-col">
-          <div className="w-full max-w-md p-6 m-5 rounded-lg bg-white dark:bg-zinc-800 shadow-sm mx-auto">
+          <div className="w-full max-w-md p-6 m-5 rounded-lg bg-card shadow-sm mx-auto">
             <Progress
               value={(currentStep / totalSteps) * 100}
               className="h-2 mb-6"
