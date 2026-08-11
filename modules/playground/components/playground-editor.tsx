@@ -41,6 +41,13 @@ export const PlaygroundEditor = ({
   const suggestionAcceptedRef = useRef(false)
   const suggestionTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const tabCommandRef = useRef<any>(null)
+  // Monaco's onDidChangeCursorPosition/onDidChangeModelContent handlers are registered once
+  // in handleEditorDidMount and close over props as of mount time, so suggestionLoading must
+  // be read through a ref to avoid re-triggering fetches while one is already in flight.
+  const suggestionLoadingRef = useRef(suggestionLoading)
+  useEffect(() => {
+    suggestionLoadingRef.current = suggestionLoading
+  }, [suggestionLoading])
 
   // Generate unique ID for each suggestion
   const generateSuggestionId = () => `suggestion-${Date.now()}-${Math.random()}`
@@ -97,9 +104,15 @@ export const PlaygroundEditor = ({
 
           console.log("Providing inline completion", { suggestionId, suggestion: suggestion.substring(0, 50) + "..." })
 
-          // Clean the suggestion text (remove \r characters)
-          const cleanSuggestion = suggestion.replace(/\r/g, "")
+          // Clean the suggestion text (remove \r characters and any "N: " line-number
+          // prefixes the model sometimes echoes back)
+          const cleanSuggestion = suggestion.replace(/\r/g, "").replace(/^\d+:\s*/gm, "")
 
+          // Note: Monaco's InlineCompletion item only accepts { insertText, range, command }.
+          // Fields like kind/label/sortText/insertTextRules belong to the *regular* suggest-widget
+          // CompletionItem shape, not this one - including them here made Monaco paint a ghost-text
+          // preview without ever registering a real, committable inline-completion session, which is
+          // why Tab (and even Monaco's own native commit action) silently did nothing.
           return {
             items: [
               {
@@ -110,13 +123,6 @@ export const PlaygroundEditor = ({
                   suggestionPosition.line,
                   suggestionPosition.column,
                 ),
-                kind: monaco.languages.CompletionItemKind.Snippet,
-                label: "AI Suggestion",
-                detail: "AI-generated code suggestion",
-                documentation: "Press Tab to accept",
-                sortText: "0000", // High priority
-                filterText: "",
-                insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
               },
             ],
           }
@@ -344,48 +350,49 @@ export const PlaygroundEditor = ({
       onTriggerSuggestion("completion", editor)
     })
 
-    // CRITICAL: Override Tab key with high priority and prevent default Monaco behavior
     // Note: addCommand returns a command id string, not a disposable; Monaco tears
     // commands down automatically when the editor itself is disposed.
+    //
+    // Our own currentSuggestionRef/hasActiveSuggestionAtPosition tracking is a parallel,
+    // redundant copy of state Monaco already keeps internally for the inline completions
+    // it rendered from our provider (see createInlineCompletionProvider above). That copy
+    // can fall out of sync with Monaco's real state, which was silently swallowing Tab into
+    // a plain indent even while a suggestion was genuinely visible and committable. Monaco's
+    // own "inlineSuggest.commit" action is the source of truth, so defer to it directly.
     tabCommandRef.current = editor.addCommand(
       monaco.KeyCode.Tab,
       () => {
-        console.log("TAB PRESSED", {
-          hasSuggestion: !!currentSuggestionRef.current,
-          hasActiveSuggestion: hasActiveSuggestionAtPosition(),
-          isAccepting: isAcceptingSuggestionRef.current,
-          suggestionAccepted: suggestionAcceptedRef.current,
-        })
-
-        // CRITICAL: Block if already processing
-        if (isAcceptingSuggestionRef.current) {
-          console.log("BLOCKED: Already in the process of accepting, ignoring Tab")
-          return
-        }
-
-        // CRITICAL: Block if just accepted
-        if (suggestionAcceptedRef.current) {
-          console.log("BLOCKED: Suggestion was just accepted, using default tab")
+        if (isAcceptingSuggestionRef.current || suggestionAcceptedRef.current) {
           editor.trigger("keyboard", "tab", null)
           return
         }
 
-        // If we have an active suggestion at the current position, try to accept it
-        if (currentSuggestionRef.current && hasActiveSuggestionAtPosition()) {
-          console.log("ATTEMPTING to accept suggestion with Tab")
-          const accepted = acceptCurrentSuggestion()
-          if (accepted) {
-            console.log("SUCCESS: Suggestion accepted via Tab, preventing default behavior")
-            return // CRITICAL: Return here to prevent default tab behavior
-          }
-          console.log("FAILED: Suggestion acceptance failed, falling through to default")
+        const commitAction = editor.getAction("editor.action.inlineSuggest.commit")
+        const hasVisibleSuggestion = editor
+          .getSupportedActions()
+          .some((a: any) => a.id === "editor.action.inlineSuggest.commit")
+
+        if (commitAction && hasVisibleSuggestion) {
+          isAcceptingSuggestionRef.current = true
+          suggestionAcceptedRef.current = true
+          commitAction
+            .run()
+            .then(() => {
+              clearCurrentSuggestion()
+              onAcceptSuggestion(editor, monaco)
+            })
+            .finally(() => {
+              isAcceptingSuggestionRef.current = false
+              setTimeout(() => {
+                suggestionAcceptedRef.current = false
+              }, 1000)
+            })
+          return
         }
 
-        // Default tab behavior (indentation)
-        console.log("DEFAULT: Using default tab behavior")
+        // Nothing to accept, fall back to default tab behavior (indentation)
         editor.trigger("keyboard", "tab", null)
       },
-      // CRITICAL: Use specific context to override Monaco's built-in Tab handling
       "editorTextFocus && !editorReadonly && !suggestWidgetVisible",
     )
 
@@ -421,7 +428,7 @@ export const PlaygroundEditor = ({
       }
 
       // Trigger new suggestion if appropriate (simplified)
-      if (!currentSuggestionRef.current && !suggestionLoading) {
+      if (!currentSuggestionRef.current && !suggestionLoadingRef.current) {
         // Clear any existing timeout
         if (suggestionTimeoutRef.current) {
           clearTimeout(suggestionTimeoutRef.current)
@@ -472,7 +479,7 @@ export const PlaygroundEditor = ({
           change.text === ";" // Statement end
         ) {
           setTimeout(() => {
-            if (editorRef.current && !currentSuggestionRef.current && !suggestionLoading) {
+            if (editorRef.current && !currentSuggestionRef.current && !suggestionLoadingRef.current) {
               onTriggerSuggestion("completion", editor)
             }
           }, 100) // Small delay to let the change settle

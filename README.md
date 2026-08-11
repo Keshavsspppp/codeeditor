@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kiln
 
-## Getting Started
+A browser-based, AI-assisted code playground. Spin up a real Node.js environment in your browser, write code in a full Monaco editor with AI inline completions, and chat with an AI assistant about your project — no local setup, no Docker, no server-side code execution.
 
-First, run the development server:
+## Features
+
+- **In-browser dev environment** — [WebContainers](https://webcontainer.io) boot a real Node.js runtime, install dependencies, and run a live dev server, all inside a browser tab.
+- **Six starter templates** — React, Next.js, Express, Vue, Hono, and Angular, ready to fork into a new playground.
+- **Monaco editor** with a full file explorer (create, rename, delete files and folders) and an integrated terminal (xterm.js).
+- **AI inline code completion** — Tab-to-accept suggestions as you type, powered by Groq.
+- **AI chat assistant** — ask questions, request reviews, fixes, or optimizations for your code from a side panel.
+- **Google & GitHub OAuth** sign-in, with per-user playgrounds, starring, and a dashboard to manage projects.
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Framework | [Next.js 15](https://nextjs.org) (App Router, Turbopack) |
+| Language | TypeScript, React 19 |
+| Database | MongoDB via [Prisma](https://www.prisma.io) |
+| Auth | [NextAuth v5](https://authjs.dev) (Google & GitHub providers) |
+| In-browser runtime | [WebContainers](https://webcontainer.io) |
+| Editor | [Monaco](https://microsoft.github.io/monaco-editor) via `@monaco-editor/react` |
+| AI | [Groq](https://groq.com) (OpenAI-compatible chat completions) |
+| UI | Tailwind CSS v4, shadcn/ui (Radix primitives) |
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 18+
+- A MongoDB database (e.g. [MongoDB Atlas](https://www.mongodb.com/atlas))
+- OAuth apps for [Google](https://console.cloud.google.com/apis/credentials) and [GitHub](https://github.com/settings/developers)
+- A [Groq API key](https://console.groq.com/keys)
+
+### Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/Keshavsspppp/codeeditor.git
+cd codeeditor
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create a `.env` file in the project root:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# MongoDB connection string
+DATABASE_URL=
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# NextAuth secret — generate with `npx auth secret`
+AUTH_SECRET=
 
-## Learn More
+# GitHub OAuth app credentials
+AUTH_GITHUB_ID=
+AUTH_GITHUB_SECRET=
 
-To learn more about Next.js, take a look at the following resources:
+# Google OAuth app credentials
+AUTH_GOOGLE_ID=
+AUTH_GOOGLE_SECRET=
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Groq API key
+GROQ_API_KEY=
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Optional — defaults to llama-3.3-70b-versatile
+GROQ_MODEL=
+```
 
-## Deploy on Vercel
+Generate the Prisma client and start the dev server:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npx prisma generate
+npm run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000).
+
+> WebContainers require cross-origin isolation (`COEP`/`COOP` headers), which are already configured in `next.config.ts` — no extra setup needed, but note this means the app can't load cross-origin resources that lack a matching CORP header.
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the dev server (Turbopack) |
+| `npm run build` | Production build |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint |
+
+## Project structure
+
+```
+app/                    # Next.js App Router pages and API routes
+modules/
+  auth/                 # Sign-in UI, session actions
+  dashboard/             # Project list, sidebar, project actions
+  playground/            # Editor, file explorer, AI suggestion hooks
+  webcontainers/          # WebContainer boot/terminal/preview
+  ai-chat/                # AI chat side panel
+prisma/                  # Prisma schema (MongoDB)
+vibecode-starters/        # Starter templates (react-ts, nextjs-new, express-simple, vue, hono-nodejs-starter, angular)
+```
+
+## License
+
+No license specified — all rights reserved by the repository owner.

@@ -1,5 +1,6 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
+import Image from "next/image";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { LogOut, User } from "lucide-react";
 import LogoutButton from "./logout-button";
@@ -17,16 +18,29 @@ import { useCurrentUser } from "../hooks/use-current-user";
 const UserButton = () => {
 
   const user = useCurrentUser()
+  const [imageFailed, setImageFailed] = useState(false)
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger>
         <div className={cn("relative rounded-full")}>
           <Avatar>
-            <AvatarImage src={user?.image!} alt={user?.name!} />
-            <AvatarFallback className="bg-brand">
-              <User className="text-brand-foreground" />
-            </AvatarFallback>
+            {user?.image && !imageFailed ? (
+              // Routed through next/image (same-origin) instead of a raw <img>,
+              // since the page's COEP header blocks direct cross-origin avatar fetches.
+              <Image
+                src={user.image}
+                alt={user?.name || "User avatar"}
+                fill
+                sizes="32px"
+                className="object-cover"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <AvatarFallback className="bg-brand">
+                <User className="text-brand-foreground" />
+              </AvatarFallback>
+            )}
           </Avatar>
         </div>
       </DropdownMenuTrigger>
